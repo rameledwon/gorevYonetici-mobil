@@ -14,7 +14,7 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: Colors.bgPrimary },
         }}
       >
-        <Stack.Screen name="index" options={{ title: "Görevlerim" }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       </Stack>
     </>
   );
