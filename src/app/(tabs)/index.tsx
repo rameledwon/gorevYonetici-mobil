@@ -6,9 +6,9 @@ import {
   Text,
   View,
 } from "react-native";
-import { gorevleriGetir } from "../lib/gorevService";
-import type { Gorev } from "../types/gorev";
-import { Colors } from "../constants/colors";
+import { gorevleriGetir } from "../../lib/gorevService";
+import type { Gorev } from "../../types/gorev";
+import { Colors } from "../../constants/colors";
 
 export default function GorevEkrani() {
   const [gorevler, setGorevler] = useState<Gorev[]>([]);
