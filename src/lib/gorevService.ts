@@ -1,5 +1,5 @@
 import {supabase} from "./supabase";
-import type {Gorev,GorevSatiri,Oncelik} from "../types/gorev";
+import type {Gorev,GorevSatiri} from "../types/gorev";
 
 function satirdanGoreve(satir:GorevSatiri):Gorev{
     const {son_tarih,...kalanAlanlar}=satir;
@@ -22,7 +22,7 @@ export async function gorevleriGetir():Promise<Gorev[]>{
 
 
 export type yeniGorevVerisi =Omit<
-Gorev,"id"|"completed"|"created_at"|"comleted_at">;
+Gorev,"id"|"completed"|"created_at"|"completed_at">;
 
 export async function gorevEkle(yeni:yeniGorevVerisi):Promise<Gorev>{
 const {sonTarih,...kalanAlanlar}=yeni;

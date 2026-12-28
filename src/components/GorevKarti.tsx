@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Colors } from "../constants/colors";
 import type { Gorev, Oncelik } from "../types/gorev";
-import { getRouteConfigSorter } from "expo-router/build/fork/getStateFromPath-forks.js";
 
 const ONCELIK_BILGISI: Record<Oncelik, { etiket: string; renk: string }> = {
   yuksek: { etiket: "Yüksek", renk: Colors.priorityHigh },
@@ -37,24 +36,24 @@ function sonTarihBilgisi(sonTarih: string, completed: boolean) {
   const farkMs = hedef.getTime() - bugun.getTime();
   const farkGun = Math.round(farkMs / (1000 * 60 * 60 * 24));
 
-  const kısaTarih = `${String(gun).padStart(2, "0")}.${String(ay).padStart(2, "0")}.${yil}`;
+  const kisaTarih = `${String(gun).padStart(2, "0")}.${String(ay).padStart(2, "0")}.${yil}`;
 
   if (completed) {
-    return { metin: kısaTarih, gecikti: false };
+    return { metin: kisaTarih, gecikti: false };
   }
   if (farkGun < 0) {
     return {
-      metin: `${kısaTarih} (${Math.abs(farkGun)} gün gecikti)`,
+      metin: `${kisaTarih} (${Math.abs(farkGun)} gün gecikti)`,
       gecikti: true,
     };
   }
   if (farkGun === 0) {
-    return { metin: `${kısaTarih} (Bugün)`, gecikti: false };
+    return { metin: `${kisaTarih} (Bugün)`, gecikti: false };
   }
   if (farkGun === 1) {
-    return { metin: `${kısaTarih} (Yarın)`, gecikti: false };
+    return { metin: `${kisaTarih} (Yarın)`, gecikti: false };
   }
-  return { metin: `${kısaTarih} (${farkGun} gün kaldı)`, gecikti: false };
+  return { metin: `${kisaTarih} (${farkGun} gün kaldı)`, gecikti: false };
 }
 
 export function GorevKarti({

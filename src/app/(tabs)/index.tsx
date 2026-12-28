@@ -6,17 +6,22 @@ import {
   StyleSheet,
   Text,
   View,
+  Pressable,
+  Alert,
 } from "react-native";
 import { GorevKarti } from "../../components/GorevKarti";
-import { gorevleriGetir } from "../../lib/gorevService";
+import { gorevleriGetir, gorevGuncelle } from "../../lib/gorevService";
 import type { Gorev } from "../../types/gorev";
 import { Colors } from "../../constants/colors";
+
+type filtreTipi = "tumu" | "aktif" | "tamamlanan";
 
 export default function GorevEkrani() {
   const [gorevler, setGorevler] = useState<Gorev[]>([]);
   const [yukleniyor, setYukleniyor] = useState(true);
   const [hata, setHata] = useState<string | null>(null);
   const [yenileniyor, SetYenileniyor] = useState(false);
+  const [filtre, setFiltre] = useState<filtreTipi>("tumu");
 
   const gorevleriYukle = useCallback(async (yenilemeMi = false) => {
     try {
@@ -39,6 +44,58 @@ export default function GorevEkrani() {
     gorevleriYukle();
   }, [gorevleriYukle]);
 
+  async function durumDegistir(gorev: Gorev) {
+    const yeniDurum = !gorev.completed;
+    const yeniTamamlanma = yeniDurum ? new Date().toISOString() : null;
+
+    setGorevler((onceki) =>
+      onceki.map((g) =>
+        g.id === gorev.id
+          ? { ...g, completed: yeniDurum, completed_at: yeniTamamlanma }
+          : g,
+      ),
+    );
+
+    try {
+      const guncel = await gorevGuncelle(gorev.id, {
+        completed: yeniDurum,
+        completed_at: yeniTamamlanma,
+      });
+      setGorevler((onceki) =>
+        onceki.map((g) => (g.id === guncel.id ? guncel : g)),
+      );
+    } catch (err) {
+      setGorevler((onceki) =>
+        onceki.map((g) => (g.id === gorev.id ? gorev : g)),
+      );
+      Alert.alert("Hata", "Görev durumu güncellenemedi");
+      console.error(err);
+    }
+  }
+
+  const aktifSayisi = gorevler.filter((g) => !g.completed).length;
+  const tamamlananSayisi = gorevler.filter((g) => g.completed).length;
+
+  const gorunenGorevler = gorevler.filter((g) => {
+    if (filtre === "aktif") return !g.completed;
+    if (filtre === "tamamlanan") return g.completed;
+    return true;
+  });
+
+  const filtreSecenekleri: { id: filtreTipi; etiket: string; sayi: number }[] =
+    [
+      { id: "tumu", etiket: "Tümü", sayi: gorevler.length },
+      { id: "aktif", etiket: "Aktif", sayi: aktifSayisi },
+      { id: "tamamlanan", etiket: "Tamamlanan", sayi: tamamlananSayisi },
+    ];
+
+  const bosMesaj =
+    filtre === "aktif"
+      ? "Aktif görev yok"
+      : filtre === "tamamlanan"
+        ? "Henüz tamamlanan görev yok"
+        : "Henüz kayıtlı görev yok";
+
   if (yukleniyor) {
     return (
       <View style={styles.merkez}>
@@ -53,12 +110,34 @@ export default function GorevEkrani() {
       </View>
     );
   }
+
   return (
     <View style={styles.container}>
+      <View style={styles.filtreSatiri}>
+        {filtreSecenekleri.map((secenek) => {
+          const secili = filtre === secenek.id;
+          return (
+            <Pressable
+              key={secenek.id}
+              onPress={() => setFiltre(secenek.id)}
+              style={[styles.filtreButon, secili && styles.filtreButonSecili]}
+            >
+              <Text
+                style={[styles.filtreMetin, secili && styles.filtreMetinSecili]}
+              >
+                {secenek.etiket} ({secenek.sayi})
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
       <FlatList
-        data={gorevler}
+        data={gorunenGorevler}
         keyExtractor={(item) => item.id.toString()}
-        renderItem={({ item }) => <GorevKarti gorev={item} />}
+        renderItem={({ item }) => (
+          <GorevKarti gorev={item} onDurumDegistir={durumDegistir} />
+        )}
         contentContainerStyle={styles.liste}
         ListEmptyComponent={
           <Text style={styles.bosMetin}>Henüz kayıtlı görev yok</Text>
@@ -73,22 +152,6 @@ export default function GorevEkrani() {
         }
       />
     </View>
-
-    // <View style={styles.container}>
-    //   <FlatList
-    //     data={gorevler}
-    //     keyExtractor={(item) => item.id.toString()}
-    //     renderItem={({ item }) => (
-    //       <View style={styles.kart}>
-    //         <Text style={styles.baslik}>{item.title}</Text>
-    //       </View>
-    //     )}
-    //     contentContainerStyle={styles.liste}
-    //     ListEmptyComponent={
-    //       <Text style={styles.bosMetin}>Henüz kayıtlı görev yok.</Text>
-    //     }
-    //   />
-    // </View>
   );
 }
 
@@ -129,5 +192,32 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     textAlign: "center",
     marginTop: 32,
+  },
+  filtreSatiri: {
+    flexDirection: "row",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 4,
+  },
+  filtreButon: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    backgroundColor: Colors.card,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  filtreButonSecili: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  filtreMetin: {
+    color: Colors.textSecondary,
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  filtreMetinSecili: {
+    color: Colors.textPrimary,
   },
 });
