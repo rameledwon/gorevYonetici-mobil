@@ -1,6 +1,6 @@
 export const Colors={
     bgDeep:"#090e1a",
-    bgPrimary:"0f172a",
+    bgPrimary:"#0f172a",
     card:"#162032",
     cardAlt: "#1e293b",
 

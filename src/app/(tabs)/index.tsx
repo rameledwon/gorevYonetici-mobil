@@ -1,11 +1,13 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
+  RefreshControl,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { GorevKarti } from "../../components/GorevKarti";
 import { gorevleriGetir } from "../../lib/gorevService";
 import type { Gorev } from "../../types/gorev";
 import { Colors } from "../../constants/colors";
@@ -14,21 +16,28 @@ export default function GorevEkrani() {
   const [gorevler, setGorevler] = useState<Gorev[]>([]);
   const [yukleniyor, setYukleniyor] = useState(true);
   const [hata, setHata] = useState<string | null>(null);
+  const [yenileniyor, SetYenileniyor] = useState(false);
+
+  const gorevleriYukle = useCallback(async (yenilemeMi = false) => {
+    try {
+      if (yenilemeMi) {
+        SetYenileniyor(true);
+      }
+      setHata(null);
+      const veri = await gorevleriGetir();
+      setGorevler(veri);
+    } catch (err) {
+      setHata("Görevler yüklenirken bir hata oluştu");
+      console.error(err);
+    } finally {
+      setYukleniyor(false);
+      SetYenileniyor(false);
+    }
+  }, []);
 
   useEffect(() => {
-    async function yukle() {
-      try {
-        const veri = await gorevleriGetir();
-        setGorevler(veri);
-      } catch (err) {
-        setHata("görevler yüklenirken bir hata oluştu.");
-        console.error(err);
-      } finally {
-        setYukleniyor(false);
-      }
-    }
-    yukle();
-  }, []);
+    gorevleriYukle();
+  }, [gorevleriYukle]);
 
   if (yukleniyor) {
     return (
@@ -49,17 +58,37 @@ export default function GorevEkrani() {
       <FlatList
         data={gorevler}
         keyExtractor={(item) => item.id.toString()}
-        renderItem={({ item }) => (
-          <View style={styles.kart}>
-            <Text style={styles.baslik}>{item.title}</Text>
-          </View>
-        )}
+        renderItem={({ item }) => <GorevKarti gorev={item} />}
         contentContainerStyle={styles.liste}
         ListEmptyComponent={
-          <Text style={styles.bosMetin}>Henüz kayıtlı görev yok.</Text>
+          <Text style={styles.bosMetin}>Henüz kayıtlı görev yok</Text>
+        }
+        refreshControl={
+          <RefreshControl
+            refreshing={yenileniyor}
+            onRefresh={() => gorevleriYukle(true)}
+            colors={[Colors.primary]}
+            tintColor={Colors.primary}
+          />
         }
       />
     </View>
+
+    // <View style={styles.container}>
+    //   <FlatList
+    //     data={gorevler}
+    //     keyExtractor={(item) => item.id.toString()}
+    //     renderItem={({ item }) => (
+    //       <View style={styles.kart}>
+    //         <Text style={styles.baslik}>{item.title}</Text>
+    //       </View>
+    //     )}
+    //     contentContainerStyle={styles.liste}
+    //     ListEmptyComponent={
+    //       <Text style={styles.bosMetin}>Henüz kayıtlı görev yok.</Text>
+    //     }
+    //   />
+    // </View>
   );
 }
 
