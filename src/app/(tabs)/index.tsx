@@ -140,7 +140,16 @@ export default function GorevEkrani() {
         data={gorunenGorevler}
         keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => (
-          <GorevKarti gorev={item} onDurumDegistir={durumDegistir} />
+          <GorevKarti
+            gorev={item}
+            onDurumDegistir={durumDegistir}
+            onPress={(seciliGorev) => {
+              router.push({
+                pathname: "/gorev/[id]",
+                params: { id: String(seciliGorev.id) },
+              });
+            }}
+          />
         )}
         contentContainerStyle={styles.liste}
         ListEmptyComponent={

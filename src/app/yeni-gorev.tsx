@@ -99,10 +99,12 @@ export default function YeniGorevEkrani() {
         />
         <Text style={styles.etiket}>Açıklama</Text>
         <TextInput
-          style={styles.cokSatir}
+          style={[styles.input, styles.cokSatir]}
+          multiline
+          textAlignVertical="top"
           value={aciklama}
           onChangeText={setAciklama}
-          placeholder="İsteğe Bağlı detay..."
+          placeholder="İsteğe bağlı detay..."
           placeholderTextColor={Colors.textSecondary}
         />
 

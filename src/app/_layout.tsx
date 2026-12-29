@@ -26,6 +26,15 @@ export default function RootLayout() {
             headerShadowVisible: false,
           }}
         />
+        <Stack.Screen
+          name="gorev[id]"
+          options={{
+            title: "Görev Detayı",
+            headerStyle: { backgroundColor: Colors.bgPrimary },
+            headerTintColor: Colors.textPrimary,
+            headerShadowVisible: false,
+          }}
+        />
       </Stack>
     </>
   );

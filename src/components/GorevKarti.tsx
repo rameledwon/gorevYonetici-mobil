@@ -90,7 +90,7 @@ export function GorevKarti({
 
       <View style={styles.icerik}>
         <Text
-          style={(styles.baslik, gorev.completed && styles.baslikTamamlandi)}
+          style={[styles.baslik, gorev.completed && styles.baslikTamamlandi]}
         >
           {gorev.title}
         </Text>
