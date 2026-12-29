@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -13,6 +13,8 @@ import { GorevKarti } from "../../components/GorevKarti";
 import { gorevleriGetir, gorevGuncelle } from "../../lib/gorevService";
 import type { Gorev } from "../../types/gorev";
 import { Colors } from "../../constants/colors";
+import { Ionicons } from "@expo/vector-icons";
+import { Color, router, useFocusEffect } from "expo-router";
 
 type filtreTipi = "tumu" | "aktif" | "tamamlanan";
 
@@ -40,9 +42,11 @@ export default function GorevEkrani() {
     }
   }, []);
 
-  useEffect(() => {
-    gorevleriYukle();
-  }, [gorevleriYukle]);
+  useFocusEffect(
+    useCallback(() => {
+      gorevleriYukle();
+    }, [gorevleriYukle]),
+  );
 
   async function durumDegistir(gorev: Gorev) {
     const yeniDurum = !gorev.completed;
@@ -151,6 +155,13 @@ export default function GorevEkrani() {
           />
         }
       />
+      <Pressable
+        style={({ pressed }) => [styles.fab, pressed && styles.fabBasili]}
+        onPress={() => router.push("/yeni-gorev")}
+        accessibilityLabel="Yeni görev ekle"
+      >
+        <Ionicons name="add" size={28} color={Colors.textPrimary} />
+      </Pressable>
     </View>
   );
 }
@@ -170,6 +181,7 @@ const styles = StyleSheet.create({
   liste: {
     padding: 16,
     gap: 10,
+    paddingBottom: 92,
   },
   kart: {
     backgroundColor: Colors.card,
@@ -219,5 +231,25 @@ const styles = StyleSheet.create({
   },
   filtreMetinSecili: {
     color: Colors.textPrimary,
+  },
+  fab: {
+    position: "absolute",
+    right: 20,
+    bottom: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: Colors.primary,
+    justifyContent: "center",
+    alignItems: "center",
+    elevation: 5,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+  },
+  fabBasili: {
+    opacity: 0.85,
+    transform: [{ scale: 0.96 }],
   },
 });
