@@ -1,34 +1,50 @@
 import { useCallback, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { router, useFocusEffect } from "expo-router";
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
+  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
+  TextInput,
   View,
-  Pressable,
-  Alert,
 } from "react-native";
 import { GorevKarti } from "../../components/GorevKarti";
-import { gorevleriGetir, gorevGuncelle } from "../../lib/gorevService";
-import type { Gorev } from "../../types/gorev";
 import { Colors } from "../../constants/colors";
-import { Ionicons } from "@expo/vector-icons";
-import { Color, router, useFocusEffect } from "expo-router";
+import { gorevleriGetir, gorevGuncelle } from "../../lib/gorevService";
+import type { Gorev, Oncelik } from "../../types/gorev";
 
-type filtreTipi = "tumu" | "aktif" | "tamamlanan";
+type FiltreTipi = "tumu" | "aktif" | "tamamlanan";
+type SiralamaTipi = "varsayilan" | "oncelik" | "sonTarih";
+
+const ONCELIK_SIRASI: Record<Oncelik, number> = {
+  yuksek: 0,
+  orta: 1,
+  dusuk: 2,
+};
+
+const SIRALAMA_SECENEKLERI: { id: SiralamaTipi; etiket: string }[] = [
+  { id: "varsayilan", etiket: "Varsayılan" },
+  { id: "oncelik", etiket: "Öncelik" },
+  { id: "sonTarih", etiket: "Son Tarih" },
+];
 
 export default function GorevEkrani() {
   const [gorevler, setGorevler] = useState<Gorev[]>([]);
   const [yukleniyor, setYukleniyor] = useState(true);
   const [hata, setHata] = useState<string | null>(null);
-  const [yenileniyor, SetYenileniyor] = useState(false);
-  const [filtre, setFiltre] = useState<filtreTipi>("tumu");
+  const [yenileniyor, setYenileniyor] = useState(false);
+  const [filtre, setFiltre] = useState<FiltreTipi>("tumu");
+  const [siralama, setSiralama] = useState<SiralamaTipi>("varsayilan");
+  const [aramaMetni, setAramaMetni] = useState("");
 
   const gorevleriYukle = useCallback(async (yenilemeMi = false) => {
     try {
       if (yenilemeMi) {
-        SetYenileniyor(true);
+        setYenileniyor(true);
       }
       setHata(null);
       const veri = await gorevleriGetir();
@@ -38,7 +54,7 @@ export default function GorevEkrani() {
       console.error(err);
     } finally {
       setYukleniyor(false);
-      SetYenileniyor(false);
+      setYenileniyor(false);
     }
   }, []);
 
@@ -79,26 +95,57 @@ export default function GorevEkrani() {
 
   const aktifSayisi = gorevler.filter((g) => !g.completed).length;
   const tamamlananSayisi = gorevler.filter((g) => g.completed).length;
+  const aranan = aramaMetni.trim().toLocaleLowerCase("tr-TR");
 
-  const gorunenGorevler = gorevler.filter((g) => {
-    if (filtre === "aktif") return !g.completed;
-    if (filtre === "tamamlanan") return g.completed;
-    return true;
-  });
+  const gorunenGorevler = gorevler
+    .filter((g) => {
+      if (filtre === "aktif" && g.completed) return false;
+      if (filtre === "tamamlanan" && !g.completed) return false;
 
-  const filtreSecenekleri: { id: filtreTipi; etiket: string; sayi: number }[] =
+      if (aranan) {
+        const baslikEslesiyor = g.title
+          .toLocaleLowerCase("tr-TR")
+          .includes(aranan);
+        const aciklamaEslesiyor = (g.aciklama ?? "")
+          .toLocaleLowerCase("tr-TR")
+          .includes(aranan);
+        return baslikEslesiyor || aciklamaEslesiyor;
+      }
+
+      return true;
+    })
+    .sort((a, b) => {
+      if (siralama === "oncelik") {
+        return ONCELIK_SIRASI[a.oncelik] - ONCELIK_SIRASI[b.oncelik];
+      }
+
+      if (siralama === "sonTarih") {
+        const aTarih = a.sonTarih?.split("T")[0] ?? null;
+        const bTarih = b.sonTarih?.split("T")[0] ?? null;
+
+        if (!aTarih && !bTarih) return 0;
+        if (!aTarih) return 1;
+        if (!bTarih) return -1;
+        return bTarih.localeCompare(aTarih);
+      }
+
+      return 0;
+    });
+
+  const bosMesaj = aranan
+    ? "Aramayla eşleşen görev bulunamadı"
+    : filtre === "aktif"
+      ? "Aktif görev yok"
+      : filtre === "tamamlanan"
+        ? "Henüz tamamlanan görev yok"
+        : "Henüz kayıtlı görev yok";
+
+  const filtreSecenekleri: { id: FiltreTipi; etiket: string; sayi: number }[] =
     [
       { id: "tumu", etiket: "Tümü", sayi: gorevler.length },
       { id: "aktif", etiket: "Aktif", sayi: aktifSayisi },
       { id: "tamamlanan", etiket: "Tamamlanan", sayi: tamamlananSayisi },
     ];
-
-  const bosMesaj =
-    filtre === "aktif"
-      ? "Aktif görev yok"
-      : filtre === "tamamlanan"
-        ? "Henüz tamamlanan görev yok"
-        : "Henüz kayıtlı görev yok";
 
   if (yukleniyor) {
     return (
@@ -107,6 +154,7 @@ export default function GorevEkrani() {
       </View>
     );
   }
+
   if (hata) {
     return (
       <View style={styles.merkez}>
@@ -117,6 +165,36 @@ export default function GorevEkrani() {
 
   return (
     <View style={styles.container}>
+      <View style={styles.aramaKutusu}>
+        <Ionicons
+          name="search-outline"
+          size={18}
+          color={Colors.textSecondary}
+        />
+        <TextInput
+          style={styles.aramaInput}
+          value={aramaMetni}
+          onChangeText={setAramaMetni}
+          placeholder="Başlık veya açıklama ara..."
+          placeholderTextColor={Colors.textSecondary}
+          returnKeyType="search"
+          autoCorrect={false}
+        />
+        {aramaMetni.length > 0 && (
+          <Pressable
+            onPress={() => setAramaMetni("")}
+            hitSlop={8}
+            accessibilityLabel="Aramayı temizle"
+          >
+            <Ionicons
+              name="close-circle"
+              size={18}
+              color={Colors.textSecondary}
+            />
+          </Pressable>
+        )}
+      </View>
+
       <View style={styles.filtreSatiri}>
         {filtreSecenekleri.map((secenek) => {
           const secili = filtre === secenek.id;
@@ -136,25 +214,56 @@ export default function GorevEkrani() {
         })}
       </View>
 
+      <View style={styles.siralamaSatiri}>
+        <Ionicons
+          name="swap-vertical-outline"
+          size={15}
+          color={Colors.textSecondary}
+        />
+        <Text style={styles.siralamaEtiket}>Sırala:</Text>
+        {SIRALAMA_SECENEKLERI.map((secenek) => {
+          const secili = siralama === secenek.id;
+          return (
+            <Pressable
+              key={secenek.id}
+              onPress={() => setSiralama(secenek.id)}
+              style={[
+                styles.siralamaButon,
+                secili && styles.siralamaButonSecili,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.siralamaMetin,
+                  secili && styles.siralamaMetinSecili,
+                ]}
+              >
+                {secenek.etiket}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
       <FlatList
         data={gorunenGorevler}
         keyExtractor={(item) => item.id.toString()}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         renderItem={({ item }) => (
           <GorevKarti
             gorev={item}
             onDurumDegistir={durumDegistir}
-            onPress={(seciliGorev) => {
+            onPress={(seciliGorev) =>
               router.push({
                 pathname: "/gorev/[id]",
                 params: { id: String(seciliGorev.id) },
-              });
-            }}
+              })
+            }
           />
         )}
         contentContainerStyle={styles.liste}
-        ListEmptyComponent={
-          <Text style={styles.bosMetin}>Henüz kayıtlı görev yok</Text>
-        }
+        ListEmptyComponent={<Text style={styles.bosMetin}>{bosMesaj}</Text>}
         refreshControl={
           <RefreshControl
             refreshing={yenileniyor}
@@ -164,6 +273,7 @@ export default function GorevEkrani() {
           />
         }
       />
+
       <Pressable
         style={({ pressed }) => [styles.fab, pressed && styles.fabBasili]}
         onPress={() => router.push("/yeni-gorev")}
@@ -192,18 +302,6 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingBottom: 92,
   },
-  kart: {
-    backgroundColor: Colors.card,
-    padding: 16,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  baslik: {
-    color: Colors.textPrimary,
-    fontSize: 16,
-    fontWeight: "600",
-  },
   hataMetni: {
     color: Colors.priorityHigh,
     fontSize: 15,
@@ -213,6 +311,24 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     textAlign: "center",
     marginTop: 32,
+  },
+  aramaKutusu: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.card,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    marginHorizontal: 16,
+    marginTop: 12,
+    gap: 8,
+  },
+  aramaInput: {
+    flex: 1,
+    color: Colors.textPrimary,
+    fontSize: 15,
+    paddingVertical: 10,
   },
   filtreSatiri: {
     flexDirection: "row",
@@ -240,6 +356,39 @@ const styles = StyleSheet.create({
   },
   filtreMetinSecili: {
     color: Colors.textPrimary,
+  },
+  siralamaSatiri: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 6,
+  },
+  siralamaEtiket: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+    fontWeight: "600",
+    marginRight: 2,
+  },
+  siralamaButon: {
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  siralamaButonSecili: {
+    borderColor: Colors.primary,
+    backgroundColor: `${Colors.primary}22`,
+  },
+  siralamaMetin: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  siralamaMetinSecili: {
+    color: Colors.primary,
   },
   fab: {
     position: "absolute",
