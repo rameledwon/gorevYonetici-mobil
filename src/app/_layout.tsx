@@ -15,6 +15,17 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+
+        <Stack.Screen
+          name="yeni-gorev"
+          options={{
+            title: "Yeni görev",
+            presentation: "modal",
+            headerStyle: { backgroundColor: Colors.bgPrimary },
+            headerTintColor: Colors.textPrimary,
+            headerShadowVisible: false,
+          }}
+        />
       </Stack>
     </>
   );
